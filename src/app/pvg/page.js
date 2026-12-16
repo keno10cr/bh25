@@ -2,6 +2,11 @@ import { SITE_URL } from "@/lib/siteMetadata";
 import { getActivities, getPvgPageSettings } from "@/lib/sanity/content";
 import { STATIC_ACTIVITIES } from "@/data/activities";
 import { PVG_PAGE_DEFAULTS } from "@/data/pvg-defaults";
+import HeroImage from "@/components/hero-image";
+import { PVG_I18N } from "@/data/pvg-i18n";
+import { resolveCopy } from "@/lib/cms-field";
+import HeroText from "./hero-text";
+import styles from "./pvg.module.css";
 import PvgClient from "./pvg-client";
 
 const url = `${SITE_URL}/pvg`;
@@ -93,6 +98,34 @@ function galleryLabelKey(activity) {
   return "";
 }
 
+function Hero({ copy }) {
+  const text = (field) => (
+    <HeroText field={field}>
+      {resolveCopy(copy?.[field], PVG_I18N.en[field]).value}
+    </HeroText>
+  );
+
+  return (
+    <section className={styles.hero}>
+      <div className={styles.heroMedia}>
+        <div className={styles.heroImageWrap}>
+          <HeroImage
+            className={styles.heroImage}
+            src={copy?.heroImage?.value || PVG_PAGE_DEFAULTS.heroImage}
+            alt={copy?.heroImageAlt?.value || PVG_PAGE_DEFAULTS.heroImageAlt}
+          />
+        </div>
+        <div className={styles.heroShade} />
+      </div>
+      <div className={styles.heroInner}>
+        <p className={styles.brandName}>{text("heroBrandLine")}</p>
+        <h1 className={styles.headline}>{text("heroHeadline")}</h1>
+        <a className={styles.cta} href="#inquiry">{text("heroCta")}</a>
+      </div>
+    </section>
+  );
+}
+
 export default async function PvgPage() {
   let activities = STATIC_ACTIVITIES;
   let copy = null;
@@ -173,7 +206,10 @@ export default async function PvgPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(lodging) }}
       />
-      <PvgClient mapPin={mapPin} galleryImages={galleryImages} copy={copy} />
+      <main id="main-content" tabIndex={-1} className={styles.page}>
+        <Hero copy={copy} />
+        <PvgClient mapPin={mapPin} galleryImages={galleryImages} copy={copy} />
+      </main>
     </>
   );
 }

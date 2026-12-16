@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/lib/translations";
 import CmsText from "@/components/cms-text";
@@ -21,7 +22,10 @@ export default function StorySection({ copy }) {
     <section className={styles.section} aria-labelledby="story-title">
       <div className={styles.container}>
         <div className={styles.media}>
-          <img
+          <Image
+            width={600}
+            height={750}
+            sizes="(max-width: 768px) 90vw, 500px"
             src={copy?.storyImage?.value || "/gallery/BHViews.jpg"}
             alt={
               copy?.storyImageAlt?.value ||

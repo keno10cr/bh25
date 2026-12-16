@@ -9,7 +9,7 @@ import { resolveCopy } from "@/lib/cms-field";
 import { useSmoothParallax } from "@/lib/parallax-motion";
 import styles from "./hero.module.css";
 
-export default function Hero({ copy }) {
+export default function Hero({ copy, children }) {
   const { language } = useLanguage();
   const t = useTranslation(language);
   const heroRef = useRef(null);
@@ -17,6 +17,7 @@ export default function Hero({ copy }) {
   const contentRef = useRef(null);
 
   useSmoothParallax((loop) => {
+    if (window.innerWidth <= 768) return;
     const hero = heroRef.current;
     if (!hero) return;
     const rect = hero.getBoundingClientRect();
@@ -37,14 +38,7 @@ export default function Hero({ copy }) {
           className={styles.imageContainer}
           ref={imageRef}
         >
-          <img
-            src={copy?.heroImage?.value || "/BannerVilla4.jpg"}
-            alt={
-              copy?.heroImageAlt?.value ||
-              "Caribbean style villa with jungle view"
-            }
-            className={styles.backgroundImage}
-          />
+          {children}
         </div>
       </div>
       <div className={styles.contentWrapper}>

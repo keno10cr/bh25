@@ -30,8 +30,11 @@ export default function GroupsCta({ copy = null, spaced = false }) {
           <Image
             src={image}
             alt={imageAlt}
-            fill
-            sizes="(max-width: 768px) 100vw, 45vw"
+            width={640}
+            height={420}
+            loading="lazy"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 45vw, 540px"
             className={styles.image}
           />
         </div>

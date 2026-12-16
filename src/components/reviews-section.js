@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import ReviewsMarquee from "@/components/reviews-marquee";
-import FeedbackModal from "@/components/feedback-modal";
+import dynamic from "next/dynamic";
 import CmsText from "@/components/cms-text";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/lib/translations";
 import { resolveCopy } from "@/lib/cms-field";
 import styles from "./reviews-section.module.css";
+
+const FeedbackModal = dynamic(() => import("@/components/feedback-modal"), {
+  ssr: false,
+});
 
 export default function ReviewsSection({ reviews, copy }) {
   const { language } = useLanguage();
@@ -35,11 +39,13 @@ export default function ReviewsSection({ reviews, copy }) {
           {t("feedback.cta")}
         </button>
       </div>
-      <FeedbackModal
-        open={open}
-        onClose={() => setOpen(false)}
-        formType="guestExperience"
-      />
+      {open && (
+        <FeedbackModal
+          open={open}
+          onClose={() => setOpen(false)}
+          formType="guestExperience"
+        />
+      )}
     </>
   );
 }

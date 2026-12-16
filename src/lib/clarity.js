@@ -1,3 +1,5 @@
+import { afterLoad } from "./after-load";
+
 let initialized = false;
 
 /**
@@ -16,7 +18,8 @@ export function initClarity() {
 
   initialized = true;
 
-  import("@microsoft/clarity")
+  afterLoad()
+    .then(() => import("@microsoft/clarity"))
     .then((mod) => {
       const Clarity = mod.default || mod;
       Clarity.init(projectId);

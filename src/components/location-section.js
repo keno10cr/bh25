@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/lib/translations";
@@ -192,7 +193,11 @@ export default function LocationSection({ copy }) {
           className={styles.imageContainer}
           ref={imageRef}
         >
-          <img
+          <Image
+            width={1200}
+            height={900}
+            sizes="(max-width: 768px) 100vw, 80vw"
+            loading="lazy"
             src={copy?.locationImage?.value || "/info/locationBHmap.jpg"}
             alt={
               copy?.locationImageAlt?.value ||

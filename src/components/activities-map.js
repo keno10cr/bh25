@@ -225,7 +225,7 @@ export default function ActivitiesMap({
   const pinKey = activities
     .map(
       (activity) =>
-        `${activity.number}:${activity.slug}:${activity.coordinates?.lat}:${activity.coordinates?.lng}:${pinColor(activity)}`
+        `${activity.number}:${activity.title || activity.name}:${activity.slug}:${activity.coordinates?.lat}:${activity.coordinates?.lng}:${pinColor(activity)}`
     )
     .join("|");
 
@@ -265,7 +265,7 @@ export default function ActivitiesMap({
         markersRef.current.forEach((marker) => marker.remove?.());
         markersRef.current = [];
 
-        points.forEach((activity) => {
+        points.forEach((activity, index) => {
           const wrap = document.createElement("div");
           wrap.className = styles.pinWrap;
 
@@ -273,9 +273,11 @@ export default function ActivitiesMap({
           el.type = "button";
           el.className = styles.pin;
           el.style.backgroundColor = pinColor(activity);
-          el.textContent = String(activity.number || "");
-          el.title = `${activity.number || ""} ${activity.title || activity.name}`;
-          el.setAttribute("aria-label", el.title.trim());
+          const number = String(activity.number ?? index + 1);
+          const label = `${number}, ${activity.title || activity.name || activity.slug}`;
+          el.textContent = number;
+          el.title = label;
+          el.setAttribute("aria-label", label);
           el.addEventListener("click", (event) => {
             event.stopPropagation();
             onSelectRef.current?.(activity);
@@ -290,6 +292,8 @@ export default function ActivitiesMap({
           const marker = new maplibre.Marker({ element: wrap, anchor: "center" })
             .setLngLat([activity.coordinates.lng, activity.coordinates.lat])
             .addTo(map);
+          // MapLibre sets a generic accessible name on the outer marker.
+          marker.getElement().setAttribute("aria-label", label);
           marker._bhSlug = activity.slug;
           marker._bhEl = wrap;
           markersRef.current.push(marker);
@@ -299,7 +303,7 @@ export default function ActivitiesMap({
 
         if (fitToPins && points.length > 1) {
           const bounds = new maplibre.LngLatBounds();
-          points.forEach((activity) => {
+          points.forEach((activity, index) => {
             bounds.extend([activity.coordinates.lng, activity.coordinates.lat]);
           });
           bounds.extend([-82.9, 9.78]);

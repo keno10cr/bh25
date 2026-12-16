@@ -1,0 +1,99 @@
+.marquee {
+  overflow: hidden;
+  width: 100%;
+  padding: 0 0 2.5rem;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 6%,
+    #000 94%,
+    transparent
+  );
+}
+
+.marqueeDragging {
+  cursor: grabbing;
+}
+
+.galleryBlock {
+  margin-top: 0.5rem;
+}
+
+.galleryHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.galleryHeading button {
+  background: var(--color-primary);
+  color: white;
+  border: 0;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.marqueeTrack {
+  position: relative;
+  display: flex;
+  width: max-content;
+  gap: 1rem;
+  will-change: transform;
+}
+
+.marqueeItem {
+  flex: 0 0 auto;
+  width: min(280px, 70vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: inherit;
+  text-align: center;
+}
+
+.marqueeItem:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.marqueeItem img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+  border-radius: 12px;
+  background: #e8efe9;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.marqueeItem:hover img {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+}
+
+.marqueeCaption {
+  display: block;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  padding: 0 0.25rem;
+}

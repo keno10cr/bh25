@@ -5,6 +5,7 @@
 }
 
 .hero {
+  font-family: system-ui, sans-serif;
   position: relative;
   min-height: 92vh;
   display: flex;
@@ -24,7 +25,6 @@
   position: absolute;
   inset: -8% 0 0;
   height: 116%;
-  will-change: transform;
 }
 
 .heroImage {
@@ -78,14 +78,6 @@
   color: #ffce84;
 }
 
-.heroSubtitle {
-  margin: 0;
-  max-width: 36ch;
-  font-size: clamp(0.95rem, 1.8vw, 1.1rem);
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.88);
-}
-
 .cta,
 .submit {
   appearance: none;
@@ -99,6 +91,7 @@
 }
 
 .cta {
+  text-decoration: none;
   align-self: flex-start;
   margin-top: 0.5rem;
   background: var(--color-accent);
@@ -468,45 +461,8 @@
   margin-bottom: 2rem;
 }
 
-.marquee {
-  overflow: hidden;
-  width: 100%;
-  padding: 0 0 2.5rem;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 6%,
-    #000 94%,
-    transparent
-  );
-}
-
-.marqueeDragging {
-  cursor: grabbing;
-}
-
-.galleryBlock {
-  margin-top: 0.5rem;
-}
-
-.galleryHeading {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-}
-
-.galleryHeading button {
-  background: var(--color-primary);
-  color: white;
-  border: 0;
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  cursor: pointer;
+.carouselSlot {
+  min-height: 320px;
 }
 
 .galleryTitle {
@@ -514,65 +470,6 @@
   font-size: clamp(1.25rem, 2.4vw, 1.6rem);
   color: var(--color-primary);
   font-weight: 700;
-}
-
-.marqueeTrack {
-  position: relative;
-  display: flex;
-  width: max-content;
-  gap: 1rem;
-  will-change: transform;
-}
-
-.marqueeItem {
-  flex: 0 0 auto;
-  width: min(280px, 70vw);
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 0;
-  font: inherit;
-  cursor: inherit;
-  text-align: center;
-}
-
-.marqueeItem:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 4px;
-  border-radius: 12px;
-}
-
-.marqueeItem img {
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
-  display: block;
-  border-radius: 12px;
-  background: #e8efe9;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.marqueeItem:hover img {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
-}
-
-.marqueeCaption {
-  display: block;
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  line-height: 1.3;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  padding: 0 0.25rem;
 }
 
 .inquiry {
@@ -1204,12 +1101,11 @@
 }
 
 @media (scripting: none) {
-  .marquee { overflow-x: auto; }
   .capacityTitle, .specList li, .specList li::before {
     opacity: 1;
     transform: none;
   }
-  .mapWrap, .capacityVideo, .galleryHeading button {
+  .mapWrap, .capacityVideo {
     display: none;
   }
 }

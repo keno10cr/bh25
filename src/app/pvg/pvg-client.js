@@ -1,19 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { preload } from "react-dom";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useSmoothParallax } from "@/lib/parallax-motion";
 import DateRangePicker, {
   formatRangeLabel,
 } from "@/components/date-range-picker";
 import { languages, useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/lib/translations";
 import { resolveCopy } from "@/lib/cms-field";
-import { localizedOnly } from "@/lib/localized";
 import {
   PVG_PILLARS_DEFAULTS,
   PVG_CAPACITY_SPECS_DEFAULTS,
@@ -23,39 +20,11 @@ import { IctBadgeBand } from "@/components/ict-badge";
 import { groupPhoneIssue } from "@/lib/group-inquiry";
 import styles from "./pvg.module.css";
 
+const ActivityCarousel = dynamic(() => import("./activity-carousel"), { ssr: false });
+
 const ActivitiesMap = dynamic(() => import("@/components/activities-map"), {
   ssr: false,
 });
-
-// Only reuse the bundled WebPs for this exact Sanity asset. A replacement
-// in the CMS immediately uses the normal responsive Next image pipeline.
-const bundledHero =
-  "https://cdn.sanity.io/images/v4cqqb6t/production/a4f009614f88c6b0d326e7892a79fa0f69dbe68b-1800x655.jpg";
-const heroSrcSet = [750, 1200, 1800]
-  .map((width) => `/pvg-hero-${width}.webp ${width}w`)
-  .join(", ");
-
-function HeroImage({ src, alt }) {
-  const props = {
-    width: 1800,
-    height: 655,
-    sizes: "100vw",
-    fetchPriority: "high",
-    className: styles.heroImage,
-  };
-  if (src !== bundledHero) {
-    return <Image {...props} src={src} alt={alt} preload />;
-  }
-
-  const fallback = "/pvg-hero-1200.webp";
-  preload(fallback, {
-    as: "image",
-    imageSrcSet: heroSrcSet,
-    imageSizes: props.sizes,
-    fetchPriority: "high",
-  });
-  return <img {...props} src={fallback} srcSet={heroSrcSet} alt={alt} />;
-}
 
 const EMPTY_FORM = {
   organizationName: "",
@@ -71,76 +40,6 @@ const EMPTY_RANGE = { checkIn: "", checkOut: "" };
 
 const ATTENDEE_RANGE_IDS = ["20-29", "30-39", "40-45"];
 const ATTENDEE_RANGE_FALLBACK = ["20 to 29", "30 to 39", "40 to 45"];
-
-const DRAG_CLICK_THRESHOLD = 6;
-
-function resolveActivityLabel(image, t, language) {
-  if (image.labelKey) {
-    const labeled = t(`pvg.activityLabels.${image.labelKey}`);
-    if (labeled && !String(labeled).startsWith("pvg.")) return labeled;
-  }
-
-  const translated = image.translationKey
-    ? t(`activitiesPage.${image.translationKey}.name`)
-    : "";
-  const fromTranslation =
-    translated && !translated.startsWith("activitiesPage.") ? translated : "";
-  const raw =
-    fromTranslation ||
-    localizedOnly(image, "title", language) ||
-    image.title ||
-    image.alt ||
-    "Activity";
-  const lower = String(raw).toLowerCase();
-
-  // CMS titles like "Playa Negra @ Tennis" without a translation key
-  if (
-    (lower.includes("tennis") && lower.includes("negra")) ||
-    (String(image.slug || "").includes("tennis") &&
-      String(image.slug || "").includes("negra"))
-  ) {
-    const labeled = t("pvg.activityLabels.tennisNearPlayaNegra");
-    if (labeled && !String(labeled).startsWith("pvg.")) return labeled;
-  }
-
-  return raw;
-}
-
-function resolveActivityDescription(image, t, language) {
-  const translated = image.translationKey
-    ? t(`activitiesPage.${image.translationKey}.description`)
-    : "";
-  const fromTranslation =
-    translated && !String(translated).startsWith("activitiesPage.")
-      ? translated
-      : "";
-  if (language !== "en" && fromTranslation) return fromTranslation;
-  return (
-    localizedOnly(image, "description", language) ||
-    image.description ||
-    fromTranslation ||
-    ""
-  );
-}
-
-function shortDescription(text, max = 220) {
-  const clean = String(text || "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!clean) return "";
-  const sentences = clean.match(/[^.!?。]+[.!?。]+/g) || [clean];
-  let out = "";
-  for (const sentence of sentences) {
-    const next = `${out} ${sentence}`.trim();
-    if (out && next.length > max) break;
-    out = next;
-    if (out.length >= max * 0.6) break;
-  }
-  if (out.length > max + 40) {
-    out = `${out.slice(0, max).replace(/\s+\S*$/, "")}…`;
-  }
-  return out;
-}
 
 function textValue(field, fallback, language, tKey, t) {
   return resolveCopy(field, t(tKey) || fallback, language).value;
@@ -185,44 +84,31 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
   const { language } = useLanguage();
   const t = useTranslation(language);
   const [playing, setPlaying] = useState(false);
-  const [loadMap, setLoadMap] = useState(false);
-  const mapRef = useRef(null);
+  const [locationReady, setLocationReady] = useState(false);
+  const locationRef = useRef(null);
 
   useEffect(() => {
-    if (!mapRef.current) return;
+    if (!locationRef.current) return;
     if (!window.IntersectionObserver) {
-      setLoadMap(true);
+      setLocationReady(true);
       return;
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setLoadMap(true);
+          setLocationReady(true);
           observer.disconnect();
         }
       },
       { rootMargin: "300px" }
     );
-    observer.observe(mapRef.current);
+    observer.observe(locationRef.current);
     return () => observer.disconnect();
   }, []);
 
-  const heroRef = useRef(null);
-  const imageRef = useRef(null);
   const formRef = useRef(null);
   const capacityRef = useRef(null);
-  const trackRef = useRef(null);
-  const offsetRef = useRef(0);
-  const modalOpenRef = useRef(false);
   const [petsOpen, setPetsOpen] = useState(false);
-  const dragState = useRef({
-    active: false,
-    pointerId: null,
-    startX: 0,
-    baseX: 0,
-    moved: false,
-    index: null,
-  });
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [ranges, setRanges] = useState([{ ...EMPTY_RANGE }]);
   const [rangeCount, setRangeCount] = useState(1);
@@ -231,16 +117,8 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
   const [formError, setFormError] = useState("");
   const [showFixHint, setShowFixHint] = useState(false);
   const [errors, setErrors] = useState({});
-  const [paused, setPaused] = useState(true);
-  useEffect(() => {
-    setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
-  const [marqueeDragging, setMarqueeDragging] = useState(false);
   const [capacityVisible, setCapacityVisible] = useState(false);
-  const [activeImageIndex, setActiveImageIndex] = useState(null);
   const [estateCalendar, setEstateCalendar] = useState(null);
-
-  modalOpenRef.current = activeImageIndex !== null;
 
   useEffect(() => {
     let cancelled = false;
@@ -255,17 +133,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
     };
   }, []);
 
-  useSmoothParallax((loop) => {
-    const hero = heroRef.current;
-    if (!hero) return;
-    const rect = hero.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
-      loop.set(imageRef.current, { y: 0, lerp: 0.2 });
-      return;
-    }
-    loop.set(imageRef.current, { y: -rect.top * 0.35, lerp: 0.16 });
-  }, []);
-
   useEffect(() => {
     const el = capacityRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
@@ -276,69 +143,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track || !galleryImages.length || paused) return;
-
-    let frameId = 0;
-    let lastTs = 0;
-    const speedPxPerSec = 36;
-
-    const wrapOffset = (value) => {
-      const loopWidth = track.scrollWidth / 2;
-      if (loopWidth <= 0) return value;
-      let next = value;
-      while (next <= -loopWidth) next += loopWidth;
-      while (next > 0) next -= loopWidth;
-      return next;
-    };
-
-    const tick = (ts) => {
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min((ts - lastTs) / 1000, 0.05);
-      lastTs = ts;
-
-      if (!dragState.current.active && !modalOpenRef.current) {
-        offsetRef.current = wrapOffset(offsetRef.current - speedPxPerSec * dt);
-        track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
-      }
-
-      frameId = window.requestAnimationFrame(tick);
-    };
-
-    frameId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frameId);
-  }, [galleryImages.length, paused]);
-
-  const closeModal = useCallback(() => setActiveImageIndex(null), []);
-  const stepModal = useCallback(
-    (delta) => {
-      if (galleryImages.length === 0) return;
-      setActiveImageIndex((index) =>
-        index === null
-          ? index
-          : (index + delta + galleryImages.length) % galleryImages.length
-      );
-    },
-    [galleryImages.length]
-  );
-
-  useEffect(() => {
-    if (activeImageIndex === null) return undefined;
-    const onKey = (event) => {
-      if (event.key === "Escape") closeModal();
-      if (event.key === "ArrowRight") stepModal(1);
-      if (event.key === "ArrowLeft") stepModal(-1);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [activeImageIndex, closeModal, stepModal]);
 
   useEffect(() => {
     if (!petsOpen) return undefined;
@@ -353,10 +157,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [petsOpen]);
-
-  const scrollToForm = () => {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -396,74 +196,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
   const lastVisible = visibleRanges[visibleRanges.length - 1];
   const canAddAnother =
     rangeCount < 3 && Boolean(lastVisible?.checkIn && lastVisible?.checkOut);
-
-  const onMarqueePointerDown = (event) => {
-    if (event.button != null && event.button !== 0) return;
-    const track = trackRef.current;
-    if (!track) return;
-
-    const item = event.target.closest?.("[data-gallery-index]");
-    dragState.current = {
-      active: true,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      baseX: offsetRef.current,
-      moved: false,
-      index: item ? Number(item.dataset.galleryIndex) : null,
-    };
-    setMarqueeDragging(true);
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const onMarqueePointerMove = (event) => {
-    if (!dragState.current.active) return;
-    if (
-      dragState.current.pointerId != null &&
-      event.pointerId !== dragState.current.pointerId
-    ) {
-      return;
-    }
-    const track = trackRef.current;
-    if (!track) return;
-
-    const dx = event.clientX - dragState.current.startX;
-    if (Math.abs(dx) > DRAG_CLICK_THRESHOLD) dragState.current.moved = true;
-    const nextX = dragState.current.baseX + dx;
-    offsetRef.current = nextX;
-    track.style.transform = `translate3d(${nextX}px, 0, 0)`;
-  };
-
-  const onMarqueePointerUp = (event) => {
-    if (!dragState.current.active) return;
-    if (
-      dragState.current.pointerId != null &&
-      event.pointerId !== dragState.current.pointerId
-    ) {
-      return;
-    }
-
-    const track = trackRef.current;
-    const loopWidth = track ? track.scrollWidth / 2 : 0;
-    if (loopWidth > 0) {
-      let next = offsetRef.current;
-      while (next <= -loopWidth) next += loopWidth;
-      while (next > 0) next -= loopWidth;
-      offsetRef.current = next;
-      if (track) track.style.transform = `translate3d(${next}px, 0, 0)`;
-    }
-
-    const { moved, index } = dragState.current;
-    const isTap = event.type === "pointerup" && !moved && index !== null;
-
-    dragState.current.active = false;
-    dragState.current.pointerId = null;
-    setMarqueeDragging(false);
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-
-    if (isTap && galleryImages.length > 0) {
-      setActiveImageIndex(index % galleryImages.length);
-    }
-  };
 
   const validate = () => {
     const next = {};
@@ -544,8 +276,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
     }
   };
 
-  const loopImages = [...galleryImages, ...galleryImages];
-
   const heroBrandLine = textValue(
     copy?.heroBrandLine,
     PVG_PAGE_DEFAULTS.heroBrandLine,
@@ -553,24 +283,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
     "pvg.heroBrandLine",
     t
   );
-  const heroHeadline = textValue(
-    copy?.heroHeadline,
-    PVG_PAGE_DEFAULTS.heroHeadline,
-    language,
-    "pvg.heroHeadline",
-    t
-  );
-  const heroCta = textValue(
-    copy?.heroCta,
-    PVG_PAGE_DEFAULTS.heroCta,
-    language,
-    "pvg.heroCta",
-    t
-  );
-  const heroImage = copy?.heroImage?.value || PVG_PAGE_DEFAULTS.heroImage;
-  const heroImageAlt =
-    copy?.heroImageAlt?.value || PVG_PAGE_DEFAULTS.heroImageAlt;
-
   const guaranteeLogo =
     copy?.guaranteeLogo?.value || PVG_PAGE_DEFAULTS.guaranteeLogo;
   const guaranteeTitle = textValue(
@@ -778,36 +490,11 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
     : ATTENDEE_RANGE_FALLBACK;
   const attendeeUnit = pageText("attendeeUnit");
 
-  const activeImage =
-    activeImageIndex !== null ? galleryImages[activeImageIndex] : null;
-  const activeImageLabel = activeImage
-    ? resolveActivityLabel(activeImage, t, language)
-    : "";
-  const activeImageDescription = activeImage
-    ? shortDescription(resolveActivityDescription(activeImage, t, language))
-    : "";
-
   return (
-    <main id="main-content" tabIndex={-1} className={styles.page}>
+    <>
       <Suspense fallback={null}>
         <LanguageQuery />
       </Suspense>
-      <section className={styles.hero} ref={heroRef}>
-        <div className={styles.heroMedia}>
-          <div className={styles.heroImageWrap} ref={imageRef}>
-            <HeroImage src={heroImage} alt={heroImageAlt} />
-          </div>
-          <div className={styles.heroShade} />
-        </div>
-        <div className={styles.heroInner}>
-          <p className={styles.brandName}>{heroBrandLine}</p>
-          <h1 className={styles.headline}>{heroHeadline}</h1>
-          <button type="button" className={styles.cta} onClick={scrollToForm}>
-            {heroCta}
-          </button>
-        </div>
-      </section>
-
       <section className={styles.guarantee}>
         <div className={styles.containerNarrow}>
           <Image
@@ -898,7 +585,7 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
         </div>
       </section>
 
-      <section className={styles.location}>
+      <section className={styles.location} ref={locationRef}>
         <div className={styles.containerWide}>
           <div className={styles.locationGrid}>
             <div className={styles.locationCopy}>
@@ -922,8 +609,8 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
               ) : null}
             </div>
             {mapPin ? (
-              <div className={styles.mapWrap} ref={mapRef}>
-                {loadMap && (
+              <div className={styles.mapWrap}>
+                {locationReady && (
                   <ActivitiesMap
                     activities={[
                       {
@@ -945,82 +632,17 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
           </div>
         </div>
 
-        {galleryImages.length > 0 ? (
-          <div className={styles.galleryBlock}>
-            <div className={styles.container}>
-              <div className={styles.galleryHeading}>
+        {galleryImages.length > 0 && (
+          <div className={styles.carouselSlot}>
+            {locationReady ? (
+              <ActivityCarousel galleryImages={galleryImages} activitiesTitle={activitiesTitle} />
+            ) : (
+              <div className={styles.container}>
                 <h3 className={styles.galleryTitle}>{activitiesTitle}</h3>
-                <button
-                  type="button"
-                  aria-label={
-                    paused
-                      ? "Play activity carousel"
-                      : "Pause activity carousel"
-                  }
-                  onClick={() => setPaused(!paused)}
-                >
-                  {paused ? "▶" : "Ⅱ"}
-                </button>
               </div>
-            </div>
-            <div
-              className={`${styles.marquee} ${
-                marqueeDragging ? styles.marqueeDragging : ""
-              }`}
-              role="group"
-              aria-label={activitiesTitle}
-              onFocus={(event) => {
-                if (!event.target.matches(":focus-visible")) return;
-                setPaused(true);
-                const track = trackRef.current;
-                const button = event.target;
-                const left =
-                  button.offsetLeft -
-                  (event.currentTarget.clientWidth - button.offsetWidth) / 2;
-                event.currentTarget.scrollLeft = 0;
-                offsetRef.current = -Math.max(0, left);
-                track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
-              }}
-              onPointerDown={onMarqueePointerDown}
-              onPointerMove={onMarqueePointerMove}
-              onPointerUp={onMarqueePointerUp}
-              onPointerCancel={onMarqueePointerUp}
-            >
-              <div className={styles.marqueeTrack} ref={trackRef}>
-                {loopImages.map((image, index) => {
-                  const label = resolveActivityLabel(image, t, language);
-                  const isClone = index >= galleryImages.length;
-                  return (
-                    <button
-                      type="button"
-                      key={`${image.src}-${index}`}
-                      className={styles.marqueeItem}
-                      data-gallery-index={index}
-                      tabIndex={isClone ? -1 : 0}
-                      aria-hidden={isClone || undefined}
-                      onClick={(event) => {
-                        if (event.detail === 0) {
-                          setActiveImageIndex(index % galleryImages.length);
-                        }
-                      }}
-                    >
-                      <Image
-                        width={280}
-                        height={180}
-                        sizes="280px"
-                        loading="lazy"
-                        src={image.src}
-                        alt=""
-                        draggable={false}
-                      />
-                      <span className={styles.marqueeCaption}>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            )}
           </div>
-        ) : null}
+        )}
       </section>
 
       <section className={styles.inquiry} ref={formRef} id="inquiry">
@@ -1324,68 +946,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
 
       <IctBadgeBand plain />
 
-      {activeImage ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={closeModal}
-        >
-          <div
-            className={styles.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeImageLabel}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className={styles.modalClose}
-              onClick={closeModal}
-              aria-label={t("pvg.galleryClose")}
-            >
-              ×
-            </button>
-            <div className={styles.modalMedia}>
-              <Image
-                width={800}
-                height={600}
-                sizes="(max-width: 900px) 95vw, 850px"
-                loading="lazy"
-                src={activeImage.src}
-                alt={activeImageLabel}
-              />
-              {galleryImages.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    className={`${styles.modalNav} ${styles.modalPrev}`}
-                    onClick={() => stepModal(-1)}
-                    aria-label={t("gallery.previousImage")}
-                  >
-                    ‹
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.modalNav} ${styles.modalNext}`}
-                    onClick={() => stepModal(1)}
-                    aria-label={t("gallery.nextImage")}
-                  >
-                    ›
-                  </button>
-                </>
-              ) : null}
-            </div>
-            <div className={styles.modalBody}>
-              <h3>{activeImageLabel}</h3>
-              {activeImageDescription ? <p>{activeImageDescription}</p> : null}
-              <span className={styles.modalCount}>
-                {activeImageIndex + 1} / {galleryImages.length}
-              </span>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {petsOpen ? (
         <div
           className={styles.modalBackdrop}
@@ -1424,6 +984,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
           </div>
         </div>
       ) : null}
-    </main>
+    </>
   );
 }

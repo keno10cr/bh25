@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRef } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -39,7 +40,11 @@ export default function OurPlace({ copy }) {
                             className={styles.imageContainer}
                             ref={imageRef}
                         >
-                            <img
+                            <Image
+                              width={800}
+                              height={600}
+                              sizes="(max-width: 768px) 100vw, 55vw"
+                              loading="lazy"
                                 src={copy?.ourPlaceImage?.value || "/villas/general/junglepool.jpg"}
                                 alt={
                                     copy?.ourPlaceImageAlt?.value ||

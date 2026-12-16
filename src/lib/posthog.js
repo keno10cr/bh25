@@ -1,3 +1,5 @@
+import { afterLoad } from "./after-load";
+
 const AIRBNB_PROFILE_URL = "https://www.airbnb.com/users/show/549621434";
 
 let posthogClient = null;
@@ -31,7 +33,8 @@ export function initPostHog() {
     return null;
   }
 
-  initPromise = loadPostHogClient().then((posthog) => {
+  if (initPromise) return initPromise;
+  initPromise = afterLoad().then(loadPostHogClient).then((posthog) => {
     if (!posthog || initialized) {
       return posthog;
     }

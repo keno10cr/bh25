@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/lib/translations";
@@ -85,7 +86,14 @@ export default function FeaturedVillas({ copy, villas = [] }) {
           {cards.map((villa) => (
             <div key={villa.slug} className={styles.card}>
               <div className={styles.image}>
-                <img src={villa.image || "/placeholder.svg"} alt={villa.name} />
+                <Image
+                  width={400}
+                  height={250}
+                  sizes="(max-width: 768px) 90vw, (max-width: 1050px) 45vw, 380px"
+                  loading="lazy"
+                  src={villa.image || "/placeholder.svg"}
+                  alt={villa.name}
+                />
               </div>
               <div className={styles.content}>
                 <h3>

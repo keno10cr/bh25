@@ -40,7 +40,7 @@ export default function SiteChrome({ children, nav, footer }) {
   const tagManager = (
     <Script
       id="google-tag-manager"
-      strategy={pathname === "/pvg" ? "lazyOnload" : "afterInteractive"}
+      strategy={pathname === "/" || pathname === "/pvg" ? "lazyOnload" : "afterInteractive"}
     >
       {`
             (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':

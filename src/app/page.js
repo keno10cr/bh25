@@ -1,3 +1,5 @@
+import HeroImage from "@/components/hero-image";
+import heroStyles from "@/components/hero.module.css";
 import Hero from "@/components/hero";
 import WelcomeSection from "@/components/welcome-section";
 import OurPlace from "@/components/our-place";
@@ -65,7 +67,13 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(lodgingJsonLd) }}
       />
-      <Hero copy={home} />
+      <Hero copy={home}>
+        <HeroImage
+          src={home.heroImage?.value || "/BannerVilla4.jpg"}
+          alt={home.heroImageAlt?.value || "Caribbean style villa with jungle view"}
+          className={heroStyles.backgroundImage}
+        />
+      </Hero>
       <WelcomeSection copy={about} />
       <OurPlace
         copy={{
@@ -79,7 +87,12 @@ export default async function Home() {
         }}
       />
       <StorySection copy={home} />
-      <FeaturedVillas copy={home} villas={villas} />
+      <FeaturedVillas
+        copy={home}
+        villas={villas.map(({ slug, name, nameEn, nameFromCms, image }) => ({
+          slug, name, nameEn, nameFromCms, image,
+        }))}
+      />
       <LocationSection copy={home} />
       <ActivityPreview copy={home} />
       <ReviewsSection reviews={reviews} copy={home} />
