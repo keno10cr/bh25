@@ -44,28 +44,6 @@
   margin-top: 2rem;
 }
 
-.play {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  cursor: pointer;
-}
-
-.play span {
-  position: relative;
-  background: #0a4c3a;
-  color: white;
-  padding: 1rem 1.5rem;
-  font-size: 2rem;
-  border-radius: 50%;
-}
-
-.play:focus-visible span {
-  outline: 4px solid white;
-}
-
 .videoWrapper {
   position: relative;
   width: 100%;
@@ -128,29 +106,7 @@
     margin-bottom: 1.5rem;
   }
 
-  .play {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  cursor: pointer;
-}
-
-.play span {
-  position: relative;
-  background: #0a4c3a;
-  color: white;
-  padding: 1rem 1.5rem;
-  font-size: 2rem;
-  border-radius: 50%;
-}
-
-.play:focus-visible span {
-  outline: 4px solid white;
-}
-
-.videoWrapper {
+  .videoWrapper {
     max-width: 100%;
   }
 }

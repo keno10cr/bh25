@@ -5,11 +5,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/lib/translations";
 import CmsText from "@/components/cms-text";
 import { resolveCopy } from "@/lib/cms-field";
-import { useState } from "react";
+import { WELCOME_VIDEO_SRC } from "@/lib/welcome-video";
 import styles from "./welcome-section.module.css";
 
 export default function WelcomeSection({ copy }) {
-  const [playing, setPlaying] = useState(false);
   const { language } = useLanguage();
   const t = useTranslation(language);
   const title = resolveCopy(copy?.welcomeTitle, t("welcome.title"), language);
@@ -41,33 +40,13 @@ export default function WelcomeSection({ copy }) {
           </p>
           <div className={styles.videoContainer}>
             <div className={styles.videoWrapper}>
-              {playing ? (
-                <iframe
-                  src="https://www.youtube.com/embed/nwga2GnnoMM?autoplay=1&playsinline=1&rel=0"
-                  title="Welcome to Blessed House"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  className={styles.video}
-                />
-              ) : (
-                <button
-                  type="button"
-                  aria-label={`Play video – ${title.value}`}
-                  className={styles.play}
-                  onClick={() => setPlaying(true)}
-                >
-                  <Image
-                    className={styles.video}
-                    src="/pvg-share.jpg"
-                    width={1200}
-                    height={630}
-                    sizes="(max-width: 900px) 95vw, 900px"
-                    loading="lazy"
-                    alt=""
-                  />
-                  <span aria-hidden="true">▶</span>
-                </button>
-              )}
+              <iframe
+                src={WELCOME_VIDEO_SRC}
+                title="Welcome to Blessed House"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                className={styles.video}
+              />
             </div>
             <p className={styles.videoCredit}>
               <CmsText fromCms={videoBy.fromCms}>{videoBy.value}</CmsText>{" "}
