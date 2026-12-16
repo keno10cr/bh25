@@ -1,4 +1,5 @@
 .page {
+  --color-neutral-muted: #505b51;
   background: var(--color-neutral-light);
   color: var(--color-neutral-dark);
 }
@@ -39,8 +40,8 @@
   background:
     linear-gradient(
       180deg,
-      rgba(10, 40, 30, 0.35) 0%,
-      rgba(10, 40, 30, 0.55) 45%,
+      rgba(10, 40, 30, 0.72) 0%,
+      rgba(10, 40, 30, 0.78) 45%,
       rgba(8, 28, 22, 0.88) 100%
     ),
     radial-gradient(
@@ -74,7 +75,7 @@
   line-height: 1.35;
   margin: 0;
   max-width: 28ch;
-  color: var(--color-accent);
+  color: #ffce84;
 }
 
 .heroSubtitle {
@@ -472,7 +473,7 @@
   width: 100%;
   padding: 0 0 2.5rem;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   mask-image: linear-gradient(
     90deg,
@@ -491,6 +492,23 @@
   margin-top: 0.5rem;
 }
 
+.galleryHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.galleryHeading button {
+  background: var(--color-primary);
+  color: white;
+  border: 0;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 .galleryTitle {
   margin: 0 0 1.25rem;
   font-size: clamp(1.25rem, 2.4vw, 1.6rem);
@@ -499,6 +517,7 @@
 }
 
 .marqueeTrack {
+  position: relative;
   display: flex;
   width: max-content;
   gap: 1rem;
@@ -634,6 +653,7 @@
 }
 
 .hostImage {
+  height: auto;
   display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
@@ -818,7 +838,7 @@
 
 .formGroup input[aria-invalid="true"],
 .formGroup textarea[aria-invalid="true"] {
-  border-color: #dc3545;
+  border-color: #ad2031;
 }
 
 .formFooter {
@@ -836,7 +856,7 @@
 }
 
 .required {
-  color: #dc3545;
+  color: #ad2031;
 }
 
 .formGroup input,
@@ -951,6 +971,7 @@
 }
 
 .modalMedia img {
+  height: auto;
   display: block;
   width: 100%;
   max-height: 62vh;
@@ -1138,5 +1159,57 @@
   .submit {
     width: 100%;
     text-align: center;
+  }
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+.play img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.play span {
+  position: relative;
+  background: #0a4c3a;
+  color: white;
+  padding: 1rem 1.5rem;
+  font-size: 2rem;
+  border-radius: 50%;
+}
+
+.play:focus-visible span {
+  outline: 4px solid white;
+}
+
+.mapWrap {
+  min-height: 520px;
+}
+
+@media (max-width: 900px) {
+  .mapWrap {
+    min-height: 280px;
+  }
+}
+
+@media (scripting: none) {
+  .marquee { overflow-x: auto; }
+  .capacityTitle, .specList li, .specList li::before {
+    opacity: 1;
+    transform: none;
+  }
+  .mapWrap, .capacityVideo, .galleryHeading button {
+    display: none;
   }
 }

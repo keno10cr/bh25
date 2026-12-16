@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { preload } from "react-dom";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -19,12 +21,41 @@ import {
 } from "@/data/pvg-defaults";
 import { IctBadgeBand } from "@/components/ict-badge";
 import { groupPhoneIssue } from "@/lib/group-inquiry";
-import { WELCOME_VIDEO_SRC } from "@/lib/welcome-video";
 import styles from "./pvg.module.css";
 
 const ActivitiesMap = dynamic(() => import("@/components/activities-map"), {
   ssr: false,
 });
+
+// Only reuse the bundled WebPs for this exact Sanity asset. A replacement
+// in the CMS immediately uses the normal responsive Next image pipeline.
+const bundledHero =
+  "https://cdn.sanity.io/images/v4cqqb6t/production/a4f009614f88c6b0d326e7892a79fa0f69dbe68b-1800x655.jpg";
+const heroSrcSet = [750, 1200, 1800]
+  .map((width) => `/pvg-hero-${width}.webp ${width}w`)
+  .join(", ");
+
+function HeroImage({ src, alt }) {
+  const props = {
+    width: 1800,
+    height: 655,
+    sizes: "100vw",
+    fetchPriority: "high",
+    className: styles.heroImage,
+  };
+  if (src !== bundledHero) {
+    return <Image {...props} src={src} alt={alt} preload />;
+  }
+
+  const fallback = "/pvg-hero-1200.webp";
+  preload(fallback, {
+    as: "image",
+    imageSrcSet: heroSrcSet,
+    imageSizes: props.sizes,
+    fetchPriority: "high",
+  });
+  return <img {...props} src={fallback} srcSet={heroSrcSet} alt={alt} />;
+}
 
 const EMPTY_FORM = {
   organizationName: "",
@@ -93,7 +124,9 @@ function resolveActivityDescription(image, t, language) {
 }
 
 function shortDescription(text, max = 220) {
-  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  const clean = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!clean) return "";
   const sentences = clean.match(/[^.!?。]+[.!?。]+/g) || [clean];
   let out = "";
@@ -135,10 +168,45 @@ function StepBadge({ n }) {
   );
 }
 
-export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
+function LanguageQuery() {
   const searchParams = useSearchParams();
-  const { language, changeLanguage } = useLanguage();
+  const { changeLanguage } = useLanguage();
+  useEffect(() => {
+    const lang = String(searchParams.get("lang") || "").toLowerCase();
+    if (languages[lang]) {
+      changeLanguage(lang);
+    }
+  }, [searchParams, changeLanguage]);
+
+  return null;
+}
+
+export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
+  const { language } = useLanguage();
   const t = useTranslation(language);
+  const [playing, setPlaying] = useState(false);
+  const [loadMap, setLoadMap] = useState(false);
+  const mapRef = useRef(null);
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+    if (!window.IntersectionObserver) {
+      setLoadMap(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setLoadMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(mapRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   const heroRef = useRef(null);
   const imageRef = useRef(null);
   const formRef = useRef(null);
@@ -163,6 +231,10 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
   const [formError, setFormError] = useState("");
   const [showFixHint, setShowFixHint] = useState(false);
   const [errors, setErrors] = useState({});
+  const [paused, setPaused] = useState(true);
+  useEffect(() => {
+    setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
   const [marqueeDragging, setMarqueeDragging] = useState(false);
   const [capacityVisible, setCapacityVisible] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(null);
@@ -182,13 +254,6 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    const lang = String(searchParams.get("lang") || "").toLowerCase();
-    if (languages[lang]) {
-      changeLanguage(lang);
-    }
-  }, [searchParams, changeLanguage]);
 
   useSmoothParallax((loop) => {
     const hero = heroRef.current;
@@ -214,7 +279,7 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || galleryImages.length === 0) return undefined;
+    if (!track || !galleryImages.length || paused) return;
 
     let frameId = 0;
     let lastTs = 0;
@@ -244,7 +309,7 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
 
     frameId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frameId);
-  }, [galleryImages.length]);
+  }, [galleryImages.length, paused]);
 
   const closeModal = useCallback(() => setActiveImageIndex(null), []);
   const stepModal = useCallback(
@@ -502,8 +567,7 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
     "pvg.heroCta",
     t
   );
-  const heroImage =
-    copy?.heroImage?.value || PVG_PAGE_DEFAULTS.heroImage;
+  const heroImage = copy?.heroImage?.value || PVG_PAGE_DEFAULTS.heroImage;
   const heroImageAlt =
     copy?.heroImageAlt?.value || PVG_PAGE_DEFAULTS.heroImageAlt;
 
@@ -716,21 +780,22 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
 
   const activeImage =
     activeImageIndex !== null ? galleryImages[activeImageIndex] : null;
-  const activeImageLabel = activeImage ? resolveActivityLabel(activeImage, t, language) : "";
+  const activeImageLabel = activeImage
+    ? resolveActivityLabel(activeImage, t, language)
+    : "";
   const activeImageDescription = activeImage
     ? shortDescription(resolveActivityDescription(activeImage, t, language))
     : "";
 
   return (
-    <main className={styles.page}>
+    <main id="main-content" tabIndex={-1} className={styles.page}>
+      <Suspense fallback={null}>
+        <LanguageQuery />
+      </Suspense>
       <section className={styles.hero} ref={heroRef}>
         <div className={styles.heroMedia}>
           <div className={styles.heroImageWrap} ref={imageRef}>
-            <img
-              src={heroImage}
-              alt={heroImageAlt}
-              className={styles.heroImage}
-            />
+            <HeroImage src={heroImage} alt={heroImageAlt} />
           </div>
           <div className={styles.heroShade} />
         </div>
@@ -745,7 +810,10 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
 
       <section className={styles.guarantee}>
         <div className={styles.containerNarrow}>
-          <img
+          <Image
+            width={316}
+            height={272}
+            loading="lazy"
             src={guaranteeLogo}
             alt={heroBrandLine}
             className={styles.guaranteeLogo}
@@ -762,7 +830,11 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
             {pillars.map((pillar) => (
               <article key={pillar.id} className={styles.pillar}>
                 {pillar.image ? (
-                  <img
+                  <Image
+                    width={400}
+                    height={180}
+                    sizes="(max-width: 900px) 90vw, 360px"
+                    loading="lazy"
                     src={pillar.image}
                     alt=""
                     className={styles.pillarImage}
@@ -784,12 +856,31 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
       >
         <div className={styles.capacityVideo}>
           <div className={styles.capacityVideoFrame}>
-            <iframe
-              src={WELCOME_VIDEO_SRC}
-              title={t("welcome.title")}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
+            {playing ? (
+              <iframe
+                src="https://www.youtube.com/embed/nwga2GnnoMM?autoplay=1&playsinline=1&rel=0"
+                title={t("welcome.title")}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            ) : (
+              <button
+                type="button"
+                className={styles.play}
+                onClick={() => setPlaying(true)}
+                aria-label={`Play video – ${t("welcome.title")}`}
+              >
+                <Image
+                  src="/pvg-share.jpg"
+                  alt=""
+                  width={1200}
+                  height={630}
+                  sizes="(max-width: 1100px) 100vw, 1040px"
+                  loading="lazy"
+                />
+                <span aria-hidden="true">▶</span>
+              </button>
+            )}
           </div>
         </div>
         <div className={styles.container}>
@@ -831,22 +922,24 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
               ) : null}
             </div>
             {mapPin ? (
-              <div className={styles.mapWrap}>
-                <ActivitiesMap
-                  activities={[
-                    {
-                      ...mapPin,
-                      title: locationLegendLabel,
-                      name: locationLegendLabel,
-                    },
-                  ]}
-                  selectedSlug={mapPin.slug}
-                  showCoordinates={mapPin.coordinates}
-                  fitToPins
-                  showLegend={false}
-                  views={mapViews}
-                  initialViewId="blessedHouse"
-                />
+              <div className={styles.mapWrap} ref={mapRef}>
+                {loadMap && (
+                  <ActivitiesMap
+                    activities={[
+                      {
+                        ...mapPin,
+                        title: locationLegendLabel,
+                        name: locationLegendLabel,
+                      },
+                    ]}
+                    selectedSlug={mapPin.slug}
+                    showCoordinates={mapPin.coordinates}
+                    fitToPins
+                    showLegend={false}
+                    views={mapViews}
+                    initialViewId="blessedHouse"
+                  />
+                )}
               </div>
             ) : null}
           </div>
@@ -855,13 +948,39 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
         {galleryImages.length > 0 ? (
           <div className={styles.galleryBlock}>
             <div className={styles.container}>
-              <h3 className={styles.galleryTitle}>{activitiesTitle}</h3>
+              <div className={styles.galleryHeading}>
+                <h3 className={styles.galleryTitle}>{activitiesTitle}</h3>
+                <button
+                  type="button"
+                  aria-label={
+                    paused
+                      ? "Play activity carousel"
+                      : "Pause activity carousel"
+                  }
+                  onClick={() => setPaused(!paused)}
+                >
+                  {paused ? "▶" : "Ⅱ"}
+                </button>
+              </div>
             </div>
             <div
               className={`${styles.marquee} ${
                 marqueeDragging ? styles.marqueeDragging : ""
               }`}
+              role="group"
               aria-label={activitiesTitle}
+              onFocus={(event) => {
+                if (!event.target.matches(":focus-visible")) return;
+                setPaused(true);
+                const track = trackRef.current;
+                const button = event.target;
+                const left =
+                  button.offsetLeft -
+                  (event.currentTarget.clientWidth - button.offsetWidth) / 2;
+                event.currentTarget.scrollLeft = 0;
+                offsetRef.current = -Math.max(0, left);
+                track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+              }}
               onPointerDown={onMarqueePointerDown}
               onPointerMove={onMarqueePointerMove}
               onPointerUp={onMarqueePointerUp}
@@ -885,7 +1004,15 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                         }
                       }}
                     >
-                      <img src={image.src} alt={label} draggable={false} />
+                      <Image
+                        width={280}
+                        height={180}
+                        sizes="280px"
+                        loading="lazy"
+                        src={image.src}
+                        alt=""
+                        draggable={false}
+                      />
                       <span className={styles.marqueeCaption}>{label}</span>
                     </button>
                   );
@@ -908,7 +1035,11 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                   <p>{inquirySuccessMessage}</p>
                 </div>
               ) : (
-                <form className={styles.form} onSubmit={handleSubmit} noValidate>
+                <form
+                  className={styles.form}
+                  onSubmit={handleSubmit}
+                  noValidate
+                >
                   <div className={styles.honeypot} aria-hidden="true">
                     <label htmlFor="website">Website</label>
                     <input
@@ -991,10 +1122,15 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                       <span>{pageText("datesLabel")}</span>
                       <span className={styles.required}>*</span>
                     </p>
-                    <p className={styles.dateRangesHint}>{pageText("datesHint")}</p>
+                    <p className={styles.dateRangesHint}>
+                      {pageText("datesHint")}
+                    </p>
 
                     {visibleRanges.map((range, index) => (
-                      <div key={`range-${index}`} className={styles.dateRangeRow}>
+                      <div
+                        key={`range-${index}`}
+                        className={styles.dateRangeRow}
+                      >
                         <DateRangePicker
                           label={`${pageText("optionLabel")} ${index + 1}${
                             range.checkIn && range.checkOut
@@ -1021,7 +1157,9 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                               : index > 0
                                 ? () => {
                                     setRanges((prev) => {
-                                      const next = prev.filter((_, i) => i !== index);
+                                      const next = prev.filter(
+                                        (_, i) => i !== index
+                                      );
                                       while (next.length < 1) {
                                         next.push({ ...EMPTY_RANGE });
                                       }
@@ -1089,7 +1227,9 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                         aria-invalid={Boolean(errors.email)}
                       />
                       {errors.email ? (
-                        <span className={styles.fieldError}>{errors.email}</span>
+                        <span className={styles.fieldError}>
+                          {errors.email}
+                        </span>
                       ) : null}
                     </div>
 
@@ -1110,7 +1250,9 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                         aria-invalid={Boolean(errors.phone)}
                       />
                       {errors.phone ? (
-                        <span className={styles.fieldError}>{errors.phone}</span>
+                        <span className={styles.fieldError}>
+                          {errors.phone}
+                        </span>
                       ) : null}
                     </div>
                   </div>
@@ -1165,7 +1307,10 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
                 </blockquote>
               ) : null}
               {hostImage ? (
-                <img
+                <Image
+                  width={400}
+                  height={500}
+                  sizes="(max-width: 900px) 90vw, 400px"
                   src={hostImage}
                   alt={hostImageAlt}
                   className={styles.hostImage}
@@ -1201,7 +1346,14 @@ export default function PvgClient({ mapPin, galleryImages = [], copy = null }) {
               ×
             </button>
             <div className={styles.modalMedia}>
-              <img src={activeImage.src} alt={activeImageLabel} />
+              <Image
+                width={800}
+                height={600}
+                sizes="(max-width: 900px) 95vw, 850px"
+                loading="lazy"
+                src={activeImage.src}
+                alt={activeImageLabel}
+              />
               {galleryImages.length > 1 ? (
                 <>
                   <button

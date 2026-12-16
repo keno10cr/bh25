@@ -1,13 +1,49 @@
-import { Suspense } from "react";
+import { SITE_URL } from "@/lib/siteMetadata";
 import { getActivities, getPvgPageSettings } from "@/lib/sanity/content";
 import { STATIC_ACTIVITIES } from "@/data/activities";
 import { PVG_PAGE_DEFAULTS } from "@/data/pvg-defaults";
 import PvgClient from "./pvg-client";
 
+const url = `${SITE_URL}/pvg`;
+const image = `${SITE_URL}/pvg-share.jpg`;
+const title = "Puerto Viejo Groups | Blessed House";
+const description =
+  "Private estate buyouts in Puerto Viejo, Costa Rica for leadership teams, churches, sports groups, and company offsites of 20 to 45 guests.";
+
+const lodging = {
+  "@context": "https://schema.org",
+  "@type": "LodgingBusiness",
+  name: "Blessed House Villas – Puerto Viejo Group Buyouts",
+  url,
+  image,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Puerto Viejo",
+    addressRegion: "Limón",
+    addressCountry: "CR",
+  },
+  telephone: "+506 8926 2630",
+  email: "contact@blessedhouse.info",
+};
+
 export const metadata = {
   title: "Puerto Viejo Groups",
-  description:
-    "Private estate buyouts in Puerto Viejo, Costa Rica for leadership teams, churches, sports groups, and company offsites of 20 to 45 guests.",
+  description,
+  openGraph: {
+    type: "website",
+    title,
+    description,
+    url,
+    images: [
+      {
+        url: image,
+        width: 1200,
+        height: 630,
+        alt: PVG_PAGE_DEFAULTS.heroImageAlt,
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
   alternates: {
     canonical: "/pvg",
   },
@@ -27,8 +63,13 @@ const TRANSLATION_KEY_BY_SLUG = Object.fromEntries(
 
 function isTennisNearPlayaNegra(activity) {
   const slug = String(activity?.slug || "").toLowerCase();
-  const raw = String(activity?.title || activity?.name || "").trim().toLowerCase();
-  if (slug.includes("tennis") && (slug.includes("negra") || slug.includes("playa"))) {
+  const raw = String(activity?.title || activity?.name || "")
+    .trim()
+    .toLowerCase();
+  if (
+    slug.includes("tennis") &&
+    (slug.includes("negra") || slug.includes("playa"))
+  ) {
     return true;
   }
   return raw.includes("tennis") && raw.includes("negra");
@@ -69,12 +110,8 @@ export default async function PvgPage() {
     copy = null;
   }
 
-  const lat = Number(
-    copy?.locationLat?.value ?? PVG_PAGE_DEFAULTS.locationLat
-  );
-  const lng = Number(
-    copy?.locationLng?.value ?? PVG_PAGE_DEFAULTS.locationLng
-  );
+  const lat = Number(copy?.locationLat?.value ?? PVG_PAGE_DEFAULTS.locationLat);
+  const lng = Number(copy?.locationLng?.value ?? PVG_PAGE_DEFAULTS.locationLng);
 
   const mapPin = {
     number: 1,
@@ -131,8 +168,12 @@ export default async function PvgPage() {
   ];
 
   return (
-    <Suspense fallback={<main style={{ minHeight: "60vh" }} />}>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(lodging) }}
+      />
       <PvgClient mapPin={mapPin} galleryImages={galleryImages} copy={copy} />
-    </Suspense>
+    </>
   );
 }

@@ -15,6 +15,12 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/:path*",
+        has: [{ type: "host", value: "blessedhouse\\.info" }],
+        destination: "https://www.blessedhouse.info/:path*",
+        permanent: true,
+      },
+      {
         source: "/welcome",
         destination: "/pvg",
         permanent: true,

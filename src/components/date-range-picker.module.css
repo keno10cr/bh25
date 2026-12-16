@@ -120,7 +120,7 @@
 .weekdays span {
   text-align: center;
   font-size: 0.72rem;
-  color: #7a847c;
+  color: #535f56;
   padding: 0.2rem 0;
 }
 
@@ -154,18 +154,18 @@
 
 .dayUnavailable {
   background: #f6dcdc;
-  color: #b23b3b;
+  color: #982e2e;
   text-decoration: line-through;
 }
 
 .dayEdge.dayUnavailable {
-  background: #b23b3b;
+  background: #982e2e;
   color: #fff;
 }
 
 .dayPartial {
   background: #fbefd5;
-  color: #8a5a00;
+  color: #765000;
 }
 
 .dayInRange.dayPartial {
@@ -173,7 +173,7 @@
 }
 
 .dayEdge.dayPartial {
-  background: #c98a12;
+  background: #805300;
   color: #fff;
 }
 
@@ -208,7 +208,7 @@
 
 .legendFull {
   background: #f6dcdc;
-  border: 1px solid #b23b3b;
+  border: 1px solid #982e2e;
 }
 
 .modalFooter {

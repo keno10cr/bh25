@@ -1,5 +1,6 @@
 "use client";
 
+import Script from "next/script";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Navigation from "@/components/navigation";
@@ -36,19 +37,51 @@ export default function SiteChrome({ children, nav, footer }) {
     };
   }, [isAdmin]);
 
+  const tagManager = (
+    <Script
+      id="google-tag-manager"
+      strategy={pathname === "/pvg" ? "lazyOnload" : "afterInteractive"}
+    >
+      {`
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','GTM-W68VV7M3');
+          `}
+    </Script>
+  );
+
   if (hideChrome) {
-    return children;
+    return (
+      <>
+        {tagManager}
+        {children}
+      </>
+    );
   }
 
   return (
     <>
+      {tagManager}
       <a href="#main-content" className="skip-link">
         {t("a11y.skipToContent")}
       </a>
-      <Navigation nav={nav} />
-      <div id="main-content" tabIndex={-1} className="main-content-anchor">
-        {children}
-      </div>
+      {pathname === "/pvg" ? (
+        <>
+          <header style={{ position: "sticky", top: 0, zIndex: 100 }}>
+            <Navigation nav={nav} />
+          </header>
+          {children}
+        </>
+      ) : (
+        <>
+          <Navigation nav={nav} />
+          <div id="main-content" tabIndex={-1} className="main-content-anchor">
+            {children}
+          </div>
+        </>
+      )}
       <Footer footer={footer} />
     </>
   );

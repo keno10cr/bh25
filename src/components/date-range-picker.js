@@ -329,7 +329,7 @@ export default function DateRangePicker({
       {error ? <span className={styles.error}>{error}</span> : null}
 
       {open ? (
-        <div className={styles.modalOverlay} role="dialog" aria-modal="true">
+        <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-label={copy.selectDates}>
           <div className={styles.modal}>
             <div className={styles.modalHeader}>
               <h3>{copy.selectDates}</h3>

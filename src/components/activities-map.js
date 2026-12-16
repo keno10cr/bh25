@@ -275,7 +275,7 @@ export default function ActivitiesMap({
           el.style.backgroundColor = pinColor(activity);
           el.textContent = String(activity.number || "");
           el.title = `${activity.number || ""} ${activity.title || activity.name}`;
-          el.setAttribute("aria-label", activity.title || activity.name);
+          el.setAttribute("aria-label", el.title.trim());
           el.addEventListener("click", (event) => {
             event.stopPropagation();
             onSelectRef.current?.(activity);
