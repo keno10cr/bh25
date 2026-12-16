@@ -164,7 +164,7 @@ export default function Footer({ footer }) {
             <ul>
               {quickLinks.map((link) => (
                 <li key={link.key || link.href}>
-                  <Link href={link.href}>
+                  <Link href={link.href === "/pvg" ? "/pvg#top" : link.href}>
                     {linkLabel(link, t, language)}
                   </Link>
                 </li>

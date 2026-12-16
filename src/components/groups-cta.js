@@ -44,7 +44,7 @@ export default function GroupsCta({ copy = null, spaced = false }) {
             {title}
           </h2>
           <p className={styles.body}>{text("promoBody")}</p>
-          <Link href="/pvg" className={styles.button}>
+          <Link href="/pvg#top" className={styles.button}>
             {text("promoCta")}
           </Link>
         </div>
